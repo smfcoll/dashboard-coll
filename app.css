@@ -122,6 +122,7 @@ color: var(--color-fg); background: transparent; border: 0; padding: 4px 2px; te
 .cp-table th:first-child, .cp-table td:first-child { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--color-panel); min-width: 190px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--color-border-line); }
 .cp-table .cp-now { font-weight: var(--cds-font-weight-medium); border-left: 1px solid var(--color-border-line); border-right: 1px solid var(--color-border-line); }
 .cp-table .cp-base { color: var(--color-fg-muted); }
+.cp-table .cp-vs { background: color-mix(in srgb, var(--color-fg) 7%, var(--color-panel)); }
 .cp-table tr.cp-main td:first-child { font-weight: var(--cds-font-weight-medium); }
 .cp-table tr.cp-group td { background: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
 .cp-table tr.cp-sub td { position: static; max-width: none; overflow: visible; border-right: 0; text-align: left; color: var(--color-fg-muted); background: var(--color-bg); font-style: italic; padding-left: 28px; }

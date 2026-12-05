@@ -1,12 +1,12 @@
 /* Tampilan dashboard. Perhitungan ada di engine.js */
 var CE = window.CE;
-var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', mode: 'pct', span: '13', sort: 'name',
+var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', vs: '', mode: 'pct', span: '13', sort: 'name',
 baseLurik: 'one', baseRes: 'one', baseKpi: 'one', rank: 'delqB:30', tab: 'financial' };
 var S = Object.assign({}, DEF);
 var OPEN = new Set();          // rincian yang dibuka
 var SHUT = new Set();          // kelompok bucket yang dibalik dari keadaan awal
 var USER = { role: 'HO', entitas: '' };   // diisi setelah login (data sudah disaring di server)
-var NAMES = ['headline', 'fresh', 'f-area', 'f-cab', 'f-month', 'f-summary', 'tiles', 'trend', 'rank', 'rank-note', 'miss-coc', 'miss-kpi',
+var NAMES = ['headline', 'fresh', 'f-area', 'f-cab', 'f-month', 'f-vs', 'f-summary', 'tiles', 'trend', 'rank', 'rank-note', 'miss-coc', 'miss-kpi',
 't-financial', 't-delinquency', 't-collectability', 't-movement', 't-lurik', 't-regularity', 't-penyelesaian', 't-kpi'];
 var BUCKETS = ['Current', '1-30', '31-60', '61-90', '91-120', '121-150', '151-180', '181-210'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -70,8 +70,9 @@ var all = M.months('posisi');
 var month = all.indexOf(S.month) >= 0 ? S.month : all[all.length - 1];
 var scope = S.cab !== '-' ? { cab: S.cab } : S.area !== 'NASIONAL' ? { area: S.area } : {};
 var parent = S.area !== 'NASIONAL' ? S.area : (S.cab !== '-' ? areaOf(M, S.cab) : null);
+var vs = all.indexOf(S.vs) >= 0 && S.vs < month ? S.vs : '';   // bulan pembanding pilihan, harus sebelum cut off
 return {
-month: month, prev: CE.prevMonth(month), scope: scope, parent: parent,
+month: month, vs: vs, prev: vs || CE.prevMonth(month), scope: scope, parent: parent,
 months: CE.window(month, +S.span),
 label: S.cab !== '-' ? S.cab : S.area !== 'NASIONAL' ? S.area : 'Nasional'
 };
@@ -210,10 +211,12 @@ function table(node, M, ctx, section) {
 var oldScroll = node.querySelector('table') ? node.scrollLeft : null;
 var t = el('table', 'cp-table'), head = el('thead'), tr = el('tr'), body = el('tbody');
 tr.append(el('th', '', 'Indikator · ' + ctx.label));
-ctx.months.forEach(function (m) { tr.append(el('th', m === ctx.month ? 'cp-now' : '', mlabel(m))); });
-tr.append(el('th', '', 'Δ bln lalu'), el('th', '', 'Tren'));
+var extra = ctx.vs && ctx.months.indexOf(ctx.vs) < 0 ? ctx.vs : '';   // pembanding di luar rentang: tambah satu kolom
+ctx.months.forEach(function (m) { tr.append(el('th', m === ctx.month ? 'cp-now' : m === ctx.vs ? 'cp-vs' : '', mlabel(m))); });
+if (extra) tr.append(el('th', 'cp-vs', 'Pembanding ' + mlabel(extra)));
+tr.append(el('th', '', 'Δ vs ' + mlabel(ctx.prev)), el('th', '', 'Tren'));
 head.append(tr); t.append(head, body);
-var ncols = ctx.months.length + 3;
+var ncols = ctx.months.length + 3 + (extra ? 1 : 0);
 function sub(text) {
 var r = el('tr', 'cp-sub'), td = el('td'); td.colSpan = ncols; td.append(el('span', '', text)); r.append(td); body.append(r);
 }
@@ -234,13 +237,14 @@ if (unit) first.append(el('span', 'cp-base', unit));
 r.append(first);
 var values = ctx.months.map(function (m) { return cell(M, row, m, o.scope, o.prod, o.total, o.entity); });
 values.forEach(function (c, i) {
-var cls = (ctx.months[i] === ctx.month ? 'cp-now' : '') + (c.base ? ' cp-base' : '');
+var cls = (ctx.months[i] === ctx.month ? 'cp-now' : ctx.months[i] === ctx.vs ? 'cp-vs' : '') + (c.base ? ' cp-base' : '');
 var td = el('td', cls, show(c));
 if (ctx.months[i] === o.markMonth && o.mark) td.className += ' ' + o.mark;
 r.append(td);
 });
 var now = cell(M, row, ctx.month, o.scope, o.prod, o.total, o.entity);
 var before = cell(M, row, ctx.prev, o.scope, o.prod, o.total, o.entity);
+if (extra) r.append(el('td', 'cp-vs' + (before.base ? ' cp-base' : ''), show(before)));
 var growth = row.id.indexOf('g') === 0;
 var d = growth ? { text: '', cls: '' } : delta(now, before, row.pol);
 r.append(el('td', d.cls, d.text));
@@ -343,9 +347,14 @@ sel.disabled = USER.role === 'CABANG';
 draw('f-month', function (sel, M, ctx) {
 options(sel, M.months('posisi').slice().reverse().map(function (m) { return [m, mlabel(m)]; }), ctx.month, function (v) { S.month = v; });
 });
+draw('f-vs', function (sel, M, ctx) {
+var before = M.months('posisi').filter(function (m) { return m < ctx.month; }).reverse();
+var list = [['', 'Bulan sebelumnya (' + mlabel(CE.prevMonth(ctx.month)) + ')']].concat(before.map(function (m) { return [m, mlabel(m)]; }));
+options(sel, list, ctx.vs, function (v) { S.vs = v; });
+});
 draw('f-summary', function (node, M, ctx) {
 var unit = S.mode === 'pct' ? 'Persentase' : S.mode === 'amt' ? 'Rp juta' : 'Unit';
-node.textContent = [ctx.label, S.prod === 'ALL PROD' ? 'Semua produk' : S.prod, mlabel(ctx.month), unit, S.span + ' bln'].join(' · ');
+node.textContent = [ctx.label, S.prod === 'ALL PROD' ? 'Semua produk' : S.prod, mlabel(ctx.month) + ' vs ' + mlabel(ctx.prev), unit, S.span + ' bln'].join(' · ');
 });
 /* ---------- ringkasan ---------- */
 draw('fresh', function (node, M) {
@@ -378,7 +387,8 @@ if (id.indexOf('coc') === 0) {
 month = refMonth(M, id, ctx.month);
 note = month === ctx.month ? mlabel(month) : mlabel(month) + ' (COC ' + mlabel(ctx.month) + ' belum ada)';
 }
-var prev = CE.prevMonth(month);
+var prev = ctx.vs || CE.prevMonth(month);
+var late = prev >= month;   // data COC tertinggal: pembanding harus lebih lama dari bulan yang ditampilkan
 var at = function (m) { return metric(M, id, m, ctx.scope, S.prod); };
 var now = at(month), d = delta(now, at(prev), s[2]);
 var card = el('div', s[3] ? 'cp-card ' + s[3] : 'cp-card');
@@ -390,7 +400,8 @@ card.append(el('div', 'cp-tile-sub', 'Data COC tidak memiliki jumlah unit.'));
 return card;
 }
 var line = el('div', 'cp-tile-sub');
-line.append(el('span', d.cls, d.text), document.createTextNode(' vs ' + mlabel(prev)));
+if (late) line.textContent = 'Pilih pembanding sebelum ' + mlabel(month) + '.';
+else line.append(el('span', d.cls, d.text), document.createTextNode(' vs ' + mlabel(prev)));
 card.append(line);
 card.append(spark(CE.window(month, 12).map(function (m) { return at(m).v; }), 140, 28));
 return card;

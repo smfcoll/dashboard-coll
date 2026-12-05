@@ -61,6 +61,7 @@
 <option value="ALL PROD">Semua produk</option><option value="R2">R2</option><option value="R4">R4</option><option value="HET">HET</option>
 </select></label>
 <label class="cp-field">Cut off<select class="dash-select" data-draw="f-month" data-source="posisi" aria-label="Pilih periode cut off"></select></label>
+<label class="cp-field">Bandingkan dengan<select class="dash-select" data-draw="f-vs" data-source="posisi" aria-label="Pilih bulan pembanding untuk delta"></select></label>
 <div class="cp-field">Tampilkan
 <div class="cp-seg" role="group" aria-label="Satuan angka">
 <button type="button" data-key="mode" data-val="pct" aria-pressed="true">Persentase</button>
@@ -183,7 +184,7 @@
 <ul>
 <li>AWO: bucket 1–9 pada akhir bulan. BWO: AWO ditambah WO In pada bulan tersebut.</li>
 <li>0+ = bucket 2–9, 30+ = bucket 3–9, 60+ = bucket 4–9, 90+ = bucket 5–9.</li>
-<li>Δ bln lalu: selisih poin persentase (pp) untuk persentase, atau persen perubahan untuk nilai. Hijau berarti membaik, merah memburuk.</li>
+<li>Δ: selisih terhadap bulan di “Bandingkan dengan” (bawaan: bulan sebelumnya), berupa poin persentase (pp) untuk persentase, atau persen perubahan untuk nilai. Hijau berarti membaik, merah memburuk.</li>
 <li>Dalam mode persentase, baris nilai dasar (abu-abu) tetap menampilkan Rp juta atau jumlah orang; pada rincian per area / cabang menampilkan kontribusi terhadap total.</li>
 <li class="only-ho">Total nasional juga mencakup unit yang tidak dirinci per area, seperti AREA HET, CLOSING BRANCH, atau HO.</li>
 <li>Tanda “–” berarti data bulan itu belum tersedia atau pembaginya nol.</li>
