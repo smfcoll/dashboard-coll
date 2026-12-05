@@ -60,6 +60,9 @@
 <label class="cp-field">Produk<select class="dash-select" id="f-prod" aria-label="Pilih produk">
 <option value="ALL PROD">Semua produk</option><option value="R2">R2</option><option value="R4">R4</option><option value="HET">HET</option>
 </select></label>
+<label class="cp-field">Kategori AngKe<select class="dash-select" id="f-angke" aria-label="Pilih kategori AngKe">
+<option value="ALL">Semua</option><option value="1-6">1-6</option><option value="&gt;=7">&gt;=7</option>
+</select></label>
 <label class="cp-field">Cut off<select class="dash-select" data-draw="f-month" data-source="posisi" aria-label="Pilih periode cut off"></select></label>
 <label class="cp-field">Bandingkan dengan<select class="dash-select" data-draw="f-vs" data-source="posisi" aria-label="Pilih bulan pembanding untuk delta"></select></label>
 <div class="cp-field">Tampilkan
@@ -111,6 +114,7 @@
 <button type="button" role="tab" data-tab="regularity" aria-selected="false">Regularity</button>
 <button type="button" role="tab" data-tab="penyelesaian" aria-selected="false">Mesin penyelesaian</button>
 <button type="button" role="tab" data-tab="kpi" aria-selected="false">KPI</button>
+<button type="button" role="tab" data-tab="wor" aria-selected="false">WO Recovery</button>
 </nav>
 <div class="cp-tools">
 <span><span class="not-cabang">Klik nama indikator untuk melihat rincian per produk dan area / cabang.</span><span class="only-cabang">Klik nama indikator untuk melihat rincian per produk.</span></span>
@@ -178,6 +182,11 @@
 </p>
 <p class="cp-note" data-draw="miss-kpi" data-source="kpi">—</p>
 <div class="cp-wrap dash-skeleton" data-draw="t-kpi" data-source="kpi"></div>
+</section>
+<section id="tab-wor" data-panel="wor" hidden>
+<h2 class="cp-h2">WO Recovery</h2>
+<p class="cp-note">WO Recovery = Recovery Amt pada bucket WO, dibagi saldo awal WO. Eksternal dan Internal dibagi total recovery: Internal = collector type mengandung “Col”, Eksternal = mengandung “Prof”. Unit recovery hanya menghitung kontrak lunas atau tarik.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-wor" data-source="posisi penyelesaian"></div>
 </section>
 <details class="cp-defs cp-card">
 <summary>Cara membaca dan definisi</summary>

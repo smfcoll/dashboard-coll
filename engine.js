@@ -1,11 +1,12 @@
 /* Mesin hitung: menyalin rumus sheet ONESHEET dan BREAKDOWN dari file Excel. */
 (function (root) {
 var CE = {};
-var KEYS = { posisi: 4, mutasi: 5, penyelesaian: 4, coc: 4, kpi: 6 };
+var KEYS = { posisi: 1, mutasi: 1, penyelesaian: 1, coc: 1, kpi: 1 };   // nama tabel
+var LABEL = ['bulan', 'area', 'cabang', 'produk', 'angke', 'bucket', 'jabatan', 'kategori'];
 function prepare(name, rows) {
 var months = new Map();
 if (!rows || !rows.length) return { months: months, cols: {}, n: 0 };
-var cols = Object.keys(rows[0]).slice(KEYS[name]);
+var cols = Object.keys(rows[0]).filter(function (c) { return LABEL.indexOf(c) < 0; });
 var index = {};
 cols.forEach(function (c, i) { index[c] = i; });
 for (var r = 0; r < rows.length; r++) {
@@ -14,7 +15,7 @@ var v = new Float64Array(cols.length);
 for (var i = 0; i < cols.length; i++) v[i] = +row[cols[i]] || 0;
 var list = months.get(row.bulan);
 if (!list) months.set(row.bulan, (list = []));
-list.push({ area: row.area, cab: row.cabang, prod: row.produk, b: +row.bucket || 0,
+list.push({ area: row.area, cab: row.cabang, prod: row.produk, angke: row.angke, b: +row.bucket || 0,
 key: name === 'kpi' ? row.jabatan + '|' + row.kategori : '', v: v });
 }
 return { months: months, cols: index, n: cols.length };
@@ -23,7 +24,9 @@ CE.build = function (tables) {
 var t = {};
 Object.keys(KEYS).forEach(function (k) { t[k] = prepare(k, tables[k]); });
 var cache = new Map();
+var angke = 'ALL';   // Kategori AngKe; hanya berlaku untuk data dari sheet DATA
 function match(r, s, prod) {
+if (angke !== 'ALL' && r.angke !== undefined && r.angke !== angke) return false;
 if (prod !== 'ALL PROD' && r.prod !== prod) return false;
 if (prod === 'ALL PROD' && r.prod === '') return false;
 if (s.area && r.area !== s.area) return false;
@@ -35,7 +38,7 @@ function agg(name, m, s, prod) {
 var tb = t[name];
 var list = tb.months.get(m);
 if (!list) return null;
-var id = name + '~' + m + '~' + (s.area || '') + '~' + (s.cab || '') + '~' + prod;
+var id = name + '~' + m + '~' + (s.area || '') + '~' + (s.cab || '') + '~' + prod + '~' + angke;
 var hit = cache.get(id);
 if (hit) return hit;
 var out = name === 'kpi' ? {} : new Float64Array(name === 'mutasi' ? tb.n * 9 : tb.n);
@@ -51,7 +54,7 @@ return out;
 }
 function col(name, m, s, prod, column, bucket) {
 var a = agg(name, m, s, prod);
-if (!a) return null;
+if (!a || t[name].cols[column] === undefined) return null;
 return a[(bucket ? bucket * t[name].n : 0) + t[name].cols[column]];
 }
 function add() {
@@ -78,6 +81,7 @@ var p = id.split(':'), kind = p[0];
 if (kind === 'awo') return posRange(m, s, prod, 1, 9, u);
 if (kind === 'bwo') return add(posRange(m, s, prod, 1, 9, u), col('penyelesaian', m, s, prod, 'woin_' + u));
 if (kind === 'coc') return u === 'ctr' ? null : col('coc', m, s, prod, p[1]);
+if (kind === 'wor') return col('penyelesaian', m, s, prod, 'wor_' + p[1] + '_' + u);
 if (kind === 'delqA') return posRange(m, s, prod, FROM[p[1]], 9, u);
 if (kind === 'delqB') return add(posRange(m, s, prod, FROM[p[1]], 9, u), col('penyelesaian', m, s, prod, 'woin_' + u));
 if (kind === 'col') {
@@ -127,6 +131,7 @@ function den(id, basis) {
 var p = id.split(':'), kind = p[0];
 if (kind === 'coc' || kind === 'delqA') return { id: 'awo' };
 if (kind === 'delqB' || kind === 'col') return { id: 'bwo' };
+if (kind === 'wor') return p[1] === 'sa' ? null : { id: p[1] === 'rec' ? 'wor:sa' : 'wor:rec' };
 if (kind === 'mut') return p[2] === 'sa' ? null : { id: 'mut:' + p[1] + ':sa' };
 if (kind === 'lur') {
 if (basis === 'br') return { id: id, whole: true };
@@ -155,7 +160,10 @@ function pct(id, m, s, prod, basis, total) {
 var d = den(id, basis);
 if (!d) return null;
 var top = val(id, m, s, prod, 'amt');
+var keep = angke;
+if (id.indexOf('coc:') === 0) angke = 'ALL';   // COC tidak punya AngKe: pembaginya juga seluruh Asset AWO
 var bottom = val(d.id, d.prev ? CE.prevMonth(m) : m, d.whole ? (total || s) : s, prod, 'amt');
+angke = keep;
 if (top === null || bottom === null || !bottom) return null;
 return top / bottom;
 }
@@ -172,6 +180,8 @@ branches.get(r.area).add(r.cab);
 });
 return {
 val: val, pct: pct, den: den,
+setAngke: function (v) { angke = v || 'ALL'; },
+hasAngke: !!(tables.posisi && tables.posisi.length && tables.posisi[0].angke !== undefined),
 months: function (name) { return Array.from(t[name].months.keys()).sort(); },
 areas: function () { return Array.from(areas).filter(function (a) { return a && a !== 'AREA HET'; }).sort(); },
 branches: function (area) {

@@ -1,13 +1,13 @@
 /* Tampilan dashboard. Perhitungan ada di engine.js */
 var CE = window.CE;
-var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', vs: '', mode: 'pct', span: '13', sort: 'name',
+var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', vs: '', angke: 'ALL', mode: 'pct', span: '13', sort: 'name',
 baseLurik: 'one', baseRes: 'one', baseKpi: 'one', rank: 'delqB:30', tab: 'financial' };
 var S = Object.assign({}, DEF);
 var OPEN = new Set();          // rincian yang dibuka
 var SHUT = new Set();          // kelompok bucket yang dibalik dari keadaan awal
 var USER = { role: 'HO', entitas: '' };   // diisi setelah login (data sudah disaring di server)
 var NAMES = ['headline', 'fresh', 'f-area', 'f-cab', 'f-month', 'f-vs', 'f-summary', 'tiles', 'trend', 'rank', 'rank-note', 'miss-coc', 'miss-kpi',
-'t-financial', 't-delinquency', 't-collectability', 't-movement', 't-lurik', 't-regularity', 't-penyelesaian', 't-kpi'];
+'t-financial', 't-delinquency', 't-collectability', 't-movement', 't-lurik', 't-regularity', 't-penyelesaian', 't-kpi', 't-wor'];
 var BUCKETS = ['Current', '1-30', '31-60', '61-90', '91-120', '121-150', '151-180', '181-210'];
 var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 function mlabel(m) { return m ? BLN[+m.slice(5, 7) - 1] + ' ' + m.slice(2, 4) : '—'; }
@@ -71,6 +71,7 @@ var month = all.indexOf(S.month) >= 0 ? S.month : all[all.length - 1];
 var scope = S.cab !== '-' ? { cab: S.cab } : S.area !== 'NASIONAL' ? { area: S.area } : {};
 var parent = S.area !== 'NASIONAL' ? S.area : (S.cab !== '-' ? areaOf(M, S.cab) : null);
 var vs = all.indexOf(S.vs) >= 0 && S.vs < month ? S.vs : '';   // bulan pembanding pilihan, harus sebelum cut off
+M.setAngke(S.angke);
 return {
 month: month, vs: vs, prev: vs || CE.prevMonth(month), scope: scope, parent: parent,
 months: CE.window(month, +S.span),
@@ -196,6 +197,10 @@ return [0, 30, 60, 90].map(function (k) {
 return { title: 'Delq AF ' + k + '+', fold: true, openAll: true, rows: [R('af:' + k, 'Saldo awal AF', 0, x), R('res:' + k, 'Penyelesaian', 1, x),
 R('gsa:' + k, 'Growth saldo awal', 0, x), R('gres:' + k, 'Growth penyelesaian', 1, x)] };
 });
+},
+wor: function () {
+return [{ title: 'WO', rows: [R('wor:sa', 'Saldo awal WO', 0), R('wor:rec', 'WO Recovery', 1)] },
+{ title: 'Breakdown recovery', rows: [R('wor:ext', 'Eksternal', 0), R('wor:int', 'Internal', 0)] }];
 },
 kpi: function () {
 var x = { basis: S.baseKpi };
@@ -354,14 +359,16 @@ options(sel, list, ctx.vs, function (v) { S.vs = v; });
 });
 draw('f-summary', function (node, M, ctx) {
 var unit = S.mode === 'pct' ? 'Persentase' : S.mode === 'amt' ? 'Rp juta' : 'Unit';
-node.textContent = [ctx.label, S.prod === 'ALL PROD' ? 'Semua produk' : S.prod, mlabel(ctx.month) + ' vs ' + mlabel(ctx.prev), unit, S.span + ' bln'].join(' · ');
+node.textContent = [ctx.label, S.prod === 'ALL PROD' ? 'Semua produk' : S.prod, angkeText() || 'Semua AngKe', mlabel(ctx.month) + ' vs ' + mlabel(ctx.prev), unit, S.span + ' bln'].join(' · ');
 });
 /* ---------- ringkasan ---------- */
+function angkeText() { return S.angke === 'ALL' ? '' : 'AngKe ' + S.angke; }
 draw('fresh', function (node, M) {
 var items = [['DATA', 'posisi'], ['COC', 'coc'], ['KPI', 'kpi']].map(function (x) {
 var m = M.months(x[1]);
 return el('span', 'cp-chip', x[0] + (m.length ? ' s.d. ' + mlabel(m[m.length - 1]) : ' belum ada'));
 });
+if (!M.hasAngke) items.push(el('span', 'cp-chip cp-bad', 'Data belum memuat AngKe dan WO Recovery: perbarui data'));
 if (['posisi', 'mutasi', 'penyelesaian', 'coc', 'kpi'].some(function (id) { return dash.data(id).truncated; })) {
 items.push(el('span', 'cp-chip cp-bad', 'Peringatan: data terbaca sebagian'));
 }
@@ -375,7 +382,7 @@ if (b === null) return name + ' ' + fPct(a);
 var d = (a - b) * 100;
 return name + ' ' + fPct(a) + ' (' + (Math.abs(d) < 0.005 ? 'tetap' : (d > 0 ? 'naik ' : 'turun ') + nf2.format(Math.abs(d)) + ' poin') + ')';
 }
-node.textContent = 'Per ' + mlabel(ctx.month) + ', ' + ctx.label + (S.prod === 'ALL PROD' ? '' : ' produk ' + S.prod) + ': ' +
+node.textContent = 'Per ' + mlabel(ctx.month) + ', ' + ctx.label + (S.prod === 'ALL PROD' ? '' : ' produk ' + S.prod) + (angkeText() ? ' (' + angkeText() + ')' : '') + ': ' +
 part('0+ BWO', 'delqB:0') + ', ' + part('30+ BWO', 'delqB:30') + ', dan ' + part('90+ BWO', 'delqB:90') + ' dibanding ' + mlabel(ctx.prev) + '.';
 });
 draw('tiles', function (node, M, ctx) {
@@ -395,6 +402,7 @@ var card = el('div', s[3] ? 'cp-card ' + s[3] : 'cp-card');
 var value = el('div', 'cp-tile-value', show(now));
 if (now.v !== null && now.t !== 'pct') value.append(el('span', 'cp-tile-unit', unitName(now.t)));
 card.append(el('div', 'cp-tile-label', s[0] + ' · ' + note), value);
+if (angkeText() && id.indexOf('coc') === 0) card.append(el('div', 'cp-tile-sub', 'Tidak terpengaruh Kategori AngKe.'));
 if (S.mode === 'ctr' && id.indexOf('coc') === 0) {
 card.append(el('div', 'cp-tile-sub', 'Data COC tidak memiliki jumlah unit.'));
 return card;
@@ -463,7 +471,7 @@ function rankMonth(M, ctx) { return refMonth(M, S.rank, ctx.month); }
 draw('rank-note', function (node, M, ctx) {
 var how = S.mode === 'pct' ? 'urut dari yang paling perlu perhatian' : S.mode === 'amt' ? 'Rp juta, urut dari nilai terbesar' : 'unit, urut dari jumlah terbanyak';
 node.textContent = (ctx.parent ? 'Cabang di ' + ctx.parent : 'Antar area') + ' · ' + mlabel(rankMonth(M, ctx)) +
-' · ' + how + '. Klik untuk memfilter.';
+' · ' + how + (angkeText() && S.rank.indexOf('coc:') === 0 ? ' · COC tidak terpengaruh Kategori AngKe' : '') + '. Klik untuk memfilter.';
 });
 draw('rank', function (node, M, ctx) {
 var month = rankMonth(M, ctx), pol = RANK_POL[S.rank] || -1, isPct = S.mode === 'pct';
@@ -497,8 +505,9 @@ node.replaceChildren.apply(node, rows);
 draw(x[0], function (node, M, ctx) {
 var months = M.months(x[1]), has = months.indexOf(ctx.month) >= 0;
 node.hidden = false;
-node.textContent = has ? '' : 'Data ' + x[2] + ' ' + mlabel(ctx.month) + ' belum tersedia' +
-(months.length ? ' (terakhir ' + mlabel(months[months.length - 1]) + ').' : '.');
+node.textContent = (has ? '' : 'Data ' + x[2] + ' ' + mlabel(ctx.month) + ' belum tersedia' +
+(months.length ? ' (terakhir ' + mlabel(months[months.length - 1]) + '). ' : '. ')) +
+(angkeText() ? 'Angka ' + x[2] + ' tidak terpengaruh Kategori AngKe.' : '');
 });
 });
 /* ---------- tombol ---------- */
@@ -508,6 +517,7 @@ each('.cp button[data-key]', function (b) { b.setAttribute('aria-pressed', Strin
 each('.cp button[data-tab]', function (b) { b.setAttribute('aria-selected', String(S.tab === b.dataset.tab)); });
 each('.cp [data-panel]', function (p) { p.hidden = p.dataset.panel !== S.tab; });
 each('#f-prod', function (s) { s.value = S.prod; });
+each('#f-angke', function (s) { s.value = S.angke; });
 each('#rank-metric', function (s) { s.value = S.rank; });
 }
 each('.cp button[data-key]', function (b) {
@@ -520,6 +530,7 @@ dash.setLink('tab-' + S.tab);
 });
 });
 each('#f-prod', function (s) { s.addEventListener('change', function () { S.prod = s.value; redraw(); }); });
+each('#f-angke', function (s) { s.addEventListener('change', function () { S.angke = s.value; redraw(); }); });
 each('#rank-metric', function (s) { s.addEventListener('change', function () { S.rank = s.value; dash.draw('rank'); dash.draw('rank-note'); }); });
 each('#f-reset', function (b) {
 b.addEventListener('click', function () { var tab = S.tab; Object.assign(S, DEF); S.tab = tab; OPEN.clear(); SHUT.clear(); sync(); redraw(); });
