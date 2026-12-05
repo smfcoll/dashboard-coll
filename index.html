@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Collection">
+<title>Evaluasi Performance Collection</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main class="login" id="login-view" hidden>
+<form class="login-card" id="login-form" method="post" autocomplete="on">
+<img src="icons/icon-192.png" alt="">
+<h1>Evaluasi Performance Collection</h1>
+<p>Khusus karyawan internal. Masuk dengan NIK dan password Anda.</p>
+<label>NIK<input type="text" id="nik" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" required maxlength="40"></label>
+<label>Password<input type="password" id="sandi" name="password" autocomplete="current-password" required maxlength="100"></label>
+<label class="check"><input type="checkbox" id="lihat"> Tampilkan password</label>
+<button type="submit" class="btn-primary" id="masuk">Masuk</button>
+<p class="msg" id="login-msg" role="alert"></p>
+<button type="button" class="btn" data-install hidden>Pasang aplikasi di perangkat ini</button>
+<p id="ios-hint" hidden>Di iPhone / iPad: buka dengan Safari, tekan tombol Bagikan, lalu pilih “Tambah ke Layar Utama”.</p>
+<p>Data bersifat rahasia perusahaan. Dilarang menyebarkan tanpa izin.</p>
+</form>
+</main>
+
+<div class="shell" id="app-view" hidden>
+<div class="topbar">
+<span id="who">Memuat…</span>
+<div class="topbar-actions">
+<button type="button" class="btn" data-install hidden>Pasang aplikasi</button>
+<button type="button" class="btn" id="reload">Muat ulang data</button>
+<button type="button" class="btn" id="logout">Keluar</button>
+</div>
+</div>
+<div class="banner" id="banner" role="status">Memuat data…</div>
+<div id="dashboard" hidden>
+<div class="cp">
+<header class="cp-head">
+<div>
+<h1 class="cp-title">Evaluasi Performance Collection</h1>
+<p class="cp-lead dash-skeleton" data-draw="headline" data-source="posisi penyelesaian">—</p>
+</div>
+<div class="cp-fresh" data-draw="fresh" data-source="posisi coc kpi"></div>
+</header>
+<div class="cp-filters" id="filters">
+<label class="cp-field">Area<select class="dash-select" data-draw="f-area" data-source="posisi" aria-label="Pilih area"></select></label>
+<label class="cp-field">Cabang<select class="dash-select" data-draw="f-cab" data-source="posisi" aria-label="Pilih cabang"></select></label>
+<label class="cp-field">Produk<select class="dash-select" id="f-prod" aria-label="Pilih produk">
+<option value="ALL PROD">Semua produk</option><option value="R2">R2</option><option value="R4">R4</option><option value="HET">HET</option>
+</select></label>
+<label class="cp-field">Cut off<select class="dash-select" data-draw="f-month" data-source="posisi" aria-label="Pilih periode cut off"></select></label>
+<div class="cp-field">Tampilkan
+<div class="cp-seg" role="group" aria-label="Satuan angka">
+<button type="button" data-key="mode" data-val="pct" aria-pressed="true">Persentase</button>
+<button type="button" data-key="mode" data-val="amt" aria-pressed="false">Rp juta</button>
+<button type="button" data-key="mode" data-val="ctr" aria-pressed="false">Unit</button>
+</div>
+</div>
+<div class="cp-field">Rentang
+<div class="cp-seg" role="group" aria-label="Jumlah bulan">
+<button type="button" data-key="span" data-val="3" aria-pressed="false">3 bln</button>
+<button type="button" data-key="span" data-val="6" aria-pressed="false">6 bln</button>
+<button type="button" data-key="span" data-val="13" aria-pressed="true">13 bln</button>
+</div>
+</div>
+<button type="button" class="cp-btn" id="f-reset">Reset filter</button>
+<span class="cp-summary" data-draw="f-summary" data-source="posisi">—</span>
+<button type="button" class="cp-btn" id="f-toggle" aria-expanded="true"><span class="cp-when-open">▲ Kecilkan filter</span><span class="cp-when-min">▼ Filter</span></button>
+</div>
+<section class="cp-tiles dash-skeleton" id="tiles" data-draw="tiles" data-source="posisi penyelesaian coc"></section>
+<div class="cp-charts">
+<section class="cp-card" id="trend">
+<div class="cp-card-head"><h2 class="cp-h2">Tren delinquency BWO</h2></div>
+<div class="cp-plot dash-skeleton" data-draw="trend" data-source="posisi penyelesaian"></div>
+</section>
+<section class="cp-card" id="rank">
+<div class="cp-card-head">
+<h2 class="cp-h2">Peringkat area / cabang</h2>
+<select class="dash-select" id="rank-metric" aria-label="Indikator peringkat">
+<option value="coc:ncl">COC / NCL</option>
+<option value="coc:ckpn">CKPN</option>
+<option value="delqB:0">0+ BWO</option>
+<option value="delqB:30">30+ BWO</option>
+<option value="delqB:60">60+ BWO</option>
+<option value="delqB:90">90+ BWO</option>
+</select>
+</div>
+<p class="cp-note" data-draw="rank-note">—</p>
+<div class="cp-rank dash-skeleton" data-draw="rank" data-source="posisi penyelesaian coc"></div>
+</section>
+</div>
+<nav class="cp-tabs" role="tablist" aria-label="Bagian laporan">
+<button type="button" role="tab" data-tab="financial" aria-selected="true">Financial</button>
+<button type="button" role="tab" data-tab="delinquency" aria-selected="false">Delinquency</button>
+<button type="button" role="tab" data-tab="collectability" aria-selected="false">Collectability</button>
+<button type="button" role="tab" data-tab="movement" aria-selected="false">OD Movement</button>
+<button type="button" role="tab" data-tab="lurik" aria-selected="false">Lurik</button>
+<button type="button" role="tab" data-tab="regularity" aria-selected="false">Regularity</button>
+<button type="button" role="tab" data-tab="penyelesaian" aria-selected="false">Mesin penyelesaian</button>
+<button type="button" role="tab" data-tab="kpi" aria-selected="false">KPI</button>
+</nav>
+<div class="cp-tools">
+<span><span class="not-cabang">Klik nama indikator untuk melihat rincian per produk dan area / cabang.</span><span class="only-cabang">Klik nama indikator untuk melihat rincian per produk.</span></span>
+<span class="not-cabang">Urutan rincian
+<span class="cp-seg" role="group" aria-label="Urutan rincian">
+<button type="button" data-key="sort" data-val="name" aria-pressed="true">Nama A–Z</button>
+<button type="button" data-key="sort" data-val="attention" aria-pressed="false">Perlu perhatian dulu</button>
+</span>
+</span>
+<button type="button" class="cp-btn" id="collapse-all">Tutup semua rincian</button>
+</div>
+<section id="tab-financial" data-panel="financial">
+<h2 class="cp-h2">Financial</h2>
+<p class="cp-note">COC/NCL, CKPN, Proff Coll, LOR, dan KDK dalam persen terhadap Asset AWO. Asset AWO dan BWO adalah nilai dasar.</p>
+<p class="cp-note" data-draw="miss-coc" data-source="coc">—</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-financial" data-source="posisi penyelesaian coc"></div>
+</section>
+<section id="tab-delinquency" data-panel="delinquency" hidden>
+<h2 class="cp-h2">Delinquency</h2>
+<p class="cp-note">AWO dibagi Asset AWO; BWO (termasuk WO In bulan berjalan) dibagi Asset BWO.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-delinquency" data-source="posisi penyelesaian"></div>
+</section>
+<section id="tab-collectability" data-panel="collectability" hidden>
+<h2 class="cp-h2">Collectability</h2>
+<p class="cp-note">Setiap bucket dan WO In dibagi Asset BWO.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-collectability" data-source="posisi penyelesaian"></div>
+</section>
+<section id="tab-movement" data-panel="movement" hidden>
+<h2 class="cp-h2">Bucket movement (OD movement)</h2>
+<p class="cp-note">Pergerakan selama bulan berjalan dari posisi bucket awal bulan, dibagi saldo awal bucket tersebut. Success = BTC + Lurik. Flow termasuk WO In.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-movement" data-source="mutasi"></div>
+</section>
+<section id="tab-lurik" data-panel="lurik" hidden>
+<h2 class="cp-h2">Lurik (lunas dan tarik)</h2>
+<p class="cp-note">Internal = collector type mengandung “Coll”; Eksternal = mengandung “Prof”.
+<span class="cp-seg" role="group" aria-label="Basis persentase lurik">
+<button type="button" data-key="baseLurik" data-val="one" aria-pressed="true">% dari total tarikan (ONESHEET)</button>
+<button type="button" data-key="baseLurik" data-val="br" aria-pressed="false">% kontribusi unit (BREAKDOWN)</button>
+</span>
+</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-lurik" data-source="mutasi"></div>
+</section>
+<section id="tab-regularity" data-panel="regularity" hidden>
+<h2 class="cp-h2">Regularity</h2>
+<p class="cp-note">Current: Bahan Kerja (Bucket Max Ovd ≥ 2) dibagi saldo awal; Assign sampai Sukses dibagi Bahan Kerja. Bucket lain dibagi saldo awal bucket.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-regularity" data-source="mutasi"></div>
+</section>
+<section id="tab-penyelesaian" data-panel="penyelesaian" hidden>
+<h2 class="cp-h2">Mesin penyelesaian (Delq AF)</h2>
+<p class="cp-note">Penyelesaian = Saldo Awal AF dikurangi Delinquency BWO. Growth dibanding bulan sebelumnya. Pembagi % penyelesaian 30+, 60+, 90+:
+<span class="cp-seg" role="group" aria-label="Basis persentase penyelesaian">
+<button type="button" data-key="baseRes" data-val="one" aria-pressed="true">Saldo awal bucket (ONESHEET)</button>
+<button type="button" data-key="baseRes" data-val="br" aria-pressed="false">Saldo awal AF (BREAKDOWN)</button>
+</span>
+</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-penyelesaian" data-source="posisi penyelesaian mutasi"></div>
+</section>
+<section id="tab-kpi" data-panel="kpi" hidden>
+<h2 class="cp-h2">KPI (jumlah PIC)</h2>
+<p class="cp-note">Angka berupa jumlah orang; tidak ada nama atau NIK. Pembagi % kategori per jabatan:
+<span class="cp-seg" role="group" aria-label="Basis persentase KPI">
+<button type="button" data-key="baseKpi" data-val="one" aria-pressed="true">Seluruh MPE (ONESHEET)</button>
+<button type="button" data-key="baseKpi" data-val="br" aria-pressed="false">MPE jabatan itu (BREAKDOWN)</button>
+</span>
+</p>
+<p class="cp-note" data-draw="miss-kpi" data-source="kpi">—</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-kpi" data-source="kpi"></div>
+</section>
+<details class="cp-defs cp-card">
+<summary>Cara membaca dan definisi</summary>
+<ul>
+<li>AWO: bucket 1–9 pada akhir bulan. BWO: AWO ditambah WO In pada bulan tersebut.</li>
+<li>0+ = bucket 2–9, 30+ = bucket 3–9, 60+ = bucket 4–9, 90+ = bucket 5–9.</li>
+<li>Δ bln lalu: selisih poin persentase (pp) untuk persentase, atau persen perubahan untuk nilai. Hijau berarti membaik, merah memburuk.</li>
+<li>Dalam mode persentase, baris nilai dasar (abu-abu) tetap menampilkan Rp juta atau jumlah orang; pada rincian per area / cabang menampilkan kontribusi terhadap total.</li>
+<li class="only-ho">Total nasional juga mencakup unit yang tidak dirinci per area, seperti AREA HET, CLOSING BRANCH, atau HO.</li>
+<li>Tanda “–” berarti data bulan itu belum tersedia atau pembaginya nol.</li>
+</ul>
+</details>
+</div>
+</div>
+<p class="foot">Data rahasia perusahaan. Hanya untuk karyawan internal.</p>
+</div>
+
+<noscript><p style="padding:16px">Aktifkan JavaScript untuk memakai aplikasi ini.</p></noscript>
+<script src="lib/d3.min.js"></script>
+<script src="lib/pako_inflate.min.js"></script>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="shim.js"></script>
+<script src="app.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
