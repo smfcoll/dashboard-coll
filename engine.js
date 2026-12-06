@@ -25,6 +25,8 @@ var t = {};
 Object.keys(KEYS).forEach(function (k) { t[k] = prepare(k, tables[k]); });
 var cache = new Map();
 var angke = 'ALL';   // Kategori AngKe; hanya berlaku untuk data dari sheet DATA
+var movSel = ['btc', 'lurik'], lurSel = [1, 2, 3, 4, 5, 6, 7, 8];   // pilihan gabungan OD movement dan bucket Lurik
+function sumOf(list) { var x = 0, any = false; list.forEach(function (v) { if (v !== null) { x += v; any = true; } }); return any ? x : null; }
 function match(r, s, prod) {
 if (angke !== 'ALL' && r.angke !== undefined && r.angke !== angke) return false;
 if (prod !== 'ALL PROD' && r.prod !== prod) return false;
@@ -89,9 +91,10 @@ if (p[1] === 'woin') return col('penyelesaian', m, s, prod, 'woin_' + u);
 if (p[1] === '8') return posRange(m, s, prod, 8, 9, u);
 return posRange(m, s, prod, +p[1], +p[1], u);
 }
+if (kind === 'lursel') return sumOf(lurSel.map(function (n) { return val('lur:' + n + ':' + p[1], m, s, prod, u); }));
 var b = +p[1], what = p[2];
 if (kind === 'mut') {
-if (what === 'success') return add(val('mut:' + b + ':btc', m, s, prod, u), val('mut:' + b + ':lurik', m, s, prod, u));
+if (what === 'success') return sumOf(movSel.map(function (c) { return val('mut:' + b + ':' + c, m, s, prod, u); }));
 return col('mutasi', m, s, prod, what + '_' + u, b);
 }
 if (kind === 'lur') {
@@ -133,6 +136,7 @@ if (kind === 'coc' || kind === 'delqA') return { id: 'awo' };
 if (kind === 'delqB' || kind === 'col') return { id: 'bwo' };
 if (kind === 'wor') return p[1] === 'sa' ? null : { id: p[1] === 'rec' ? 'wor:sa' : 'wor:rec' };
 if (kind === 'mut') return p[2] === 'sa' ? null : { id: 'mut:' + p[1] + ':sa' };
+if (kind === 'lursel') { if (basis === 'br') return { id: id, whole: true }; return p[1] === 'total' ? null : { id: 'lursel:total' }; }
 if (kind === 'lur') {
 if (basis === 'br') return { id: id, whole: true };
 return p[2] === 'total' ? null : { id: 'lur:' + p[1] + ':total' };
@@ -181,6 +185,8 @@ branches.get(r.area).add(r.cab);
 return {
 val: val, pct: pct, den: den,
 setAngke: function (v) { angke = v || 'ALL'; },
+setMov: function (v) { movSel = v && v.length ? v : ['btc', 'lurik']; },
+setLur: function (v) { lurSel = v && v.length ? v : [1, 2, 3, 4, 5, 6, 7, 8]; },
 hasAngke: !!(tables.posisi && tables.posisi.length && tables.posisi[0].angke !== undefined),
 months: function (name) { return Array.from(t[name].months.keys()).sort(); },
 areas: function () { return Array.from(areas).filter(function (a) { return a && a !== 'AREA HET'; }).sort(); },

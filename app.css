@@ -131,6 +131,12 @@ color: var(--color-fg); background: transparent; border: 0; padding: 4px 2px; te
 .cp-table tr.cp-pick td:first-child { box-shadow: inset 3px 0 0 var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .cp-table td.cp-best { background: color-mix(in srgb, var(--color-ok) 18%, var(--color-panel)); }
 .cp-table td.cp-worst { background: color-mix(in srgb, var(--color-bad) 18%, var(--color-panel)); }
+.cp-table td.cp-peak { font-weight: var(--cds-font-weight-medium); box-shadow: inset 0 -2px 0 #4f8ff7; }
+.cp-table td.cp-peak::before { content: "◆"; color: #4f8ff7; font-size: 0.7em; margin-right: 4px; vertical-align: 1px; }
+.cp-peaknote { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 6px 0; }
+.cp-peaknote b { color: #4f8ff7; }
+.cp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-pick .cp-btn { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
 .cp-toggle { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; text-align: left; }
 .cp-caret { display: inline-block; width: 10px; }
 .cp-spark { display: block; }

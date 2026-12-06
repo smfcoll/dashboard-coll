@@ -1,6 +1,6 @@
 /* Tampilan dashboard. Perhitungan ada di engine.js */
 var CE = window.CE;
-var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', vs: '', angke: 'ALL', mode: 'pct', span: '13', sort: 'name',
+var DEF = { area: 'NASIONAL', cab: '-', prod: 'ALL PROD', month: '', vs: '', angke: 'ALL', mov: ['btc', 'lurik'], lur: [1, 2, 3, 4, 5, 6, 7, 8], mode: 'pct', span: '13', sort: 'name',
 baseLurik: 'one', baseRes: 'one', baseKpi: 'one', rank: 'delqB:30', tab: 'financial' };
 var S = Object.assign({}, DEF);
 var OPEN = new Set();          // rincian yang dibuka
@@ -72,6 +72,8 @@ var scope = S.cab !== '-' ? { cab: S.cab } : S.area !== 'NASIONAL' ? { area: S.a
 var parent = S.area !== 'NASIONAL' ? S.area : (S.cab !== '-' ? areaOf(M, S.cab) : null);
 var vs = all.indexOf(S.vs) >= 0 && S.vs < month ? S.vs : '';   // bulan pembanding pilihan, harus sebelum cut off
 M.setAngke(S.angke);
+M.setMov(S.mov);
+M.setLur(S.lur);
 return {
 month: month, vs: vs, prev: vs || CE.prevMonth(month), scope: scope, parent: parent,
 months: CE.window(month, +S.span),
@@ -166,7 +168,7 @@ return R('col:' + (i + 1), n, i ? -1 : 1);
 }).concat([R('col:woin', 'WO In', -1)]) }];
 },
 movement: function () {
-var comps = [['btc', 'BTC', 1], ['lurik', 'Lurik', 1], ['success', 'Success (BTC + Lurik)', 1], ['out30', 'Out 30', 1], ['outnpf', 'Out NPF', 1],
+var comps = [['btc', 'BTC', 1], ['lurik', 'Lurik', 1], ['success', movLabel(), 0], ['out30', 'Out 30', 1], ['outnpf', 'Out NPF', 1],
 ['rollback', 'Rollback', 1], ['stay', 'Stay', 0], ['flow', 'Flow', -1]];
 return BUCKETS.map(function (n, i) {
 var b = i + 1;
@@ -180,7 +182,8 @@ return BUCKETS.map(function (n, i) {
 var b = i + 1, x = { basis: S.baseLurik };
 return { title: 'Bucket awal bulan: ' + n, fold: true, rows: [R('lur:' + b + ':total', 'Total tarikan', 0, x),
 R('lur:' + b + ':int', 'Internal', 0, x), R('lur:' + b + ':ext', 'Eksternal', 0, x)] };
-});
+}).concat([{ title: 'Gabungan bucket awal bulan: ' + lurLabel(), fold: true, openAll: true, rows: [R('lursel:total', 'Total tarikan (gabungan)', 0, { basis: S.baseLurik }),
+R('lursel:int', 'Total Internal', 0, { basis: S.baseLurik }), R('lursel:ext', 'Total Eksternal', 0, { basis: S.baseLurik })] }]);
 },
 regularity: function () {
 var steps = [['assign', 'Assign'], ['visit', 'Visit'], ['interaksi', 'Interaksi'], ['ptp', 'PTP'], ['sukses', 'Sukses (bayar / tarik / lunas)']];
@@ -241,8 +244,9 @@ var unit = !o.entity && S.mode === 'pct' && !M.den(row.id, row.basis || 'one') ?
 if (unit) first.append(el('span', 'cp-base', unit));
 r.append(first);
 var values = ctx.months.map(function (m) { return cell(M, row, m, o.scope, o.prod, o.total, o.entity); });
+var peak = peakIndex(values);
 values.forEach(function (c, i) {
-var cls = (ctx.months[i] === ctx.month ? 'cp-now' : ctx.months[i] === ctx.vs ? 'cp-vs' : '') + (c.base ? ' cp-base' : '');
+var cls = (i === peak ? 'cp-peak ' : '') + (ctx.months[i] === ctx.month ? 'cp-now' : ctx.months[i] === ctx.vs ? 'cp-vs' : '') + (c.base ? ' cp-base' : '');
 var td = el('td', cls, show(c));
 if (ctx.months[i] === o.markMonth && o.mark) td.className += ' ' + o.mark;
 r.append(td);
@@ -363,6 +367,50 @@ node.textContent = [ctx.label, S.prod === 'ALL PROD' ? 'Semua produk' : S.prod, 
 });
 /* ---------- ringkasan ---------- */
 function angkeText() { return S.angke === 'ALL' ? '' : 'AngKe ' + S.angke; }
+var MOVS = [['btc', 'BTC'], ['lurik', 'Lurik'], ['out30', 'Out 30'], ['outnpf', 'Out NPF'], ['rollback', 'Rollback'], ['stay', 'Stay'], ['flow', 'Flow']];
+function movLabel() {
+return 'Gabungan: ' + MOVS.filter(function (x) { return S.mov.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; }).join(' + ');
+}
+function lurLabel() {
+return S.lur.length === BUCKETS.length ? 'semua bucket' : S.lur.map(function (n) { return BUCKETS[n - 1]; }).join(' + ');
+}
+/* puncak: nilai tertinggi dalam satu baris (netral, bukan tanda baik atau buruk) */
+function peakIndex(values) {
+var best = -1, lo = null, n = 0;
+values.forEach(function (c, i) {
+if (c.v === null || c.v === undefined) return;
+n++;
+if (best < 0 || c.v > values[best].v) best = i;
+if (lo === null || c.v < lo) lo = c.v;
+});
+return n >= 3 && values[best].v > lo ? best : -1;
+}
+function pickGroup(host, items, key, label, allLabel) {
+var box = document.getElementById(host);
+if (!box) return;
+box.replaceChildren(el('span', 'cp-pick-label', label));
+var seg = el('span', 'cp-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', label);
+items.forEach(function (it) {
+var b = el('button', '', it[1]); b.type = 'button'; b._v = it[0]; b.dataset.pick = key;
+b.onclick = function () {
+var cur = S[key].slice(), i = cur.indexOf(it[0]);
+if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); } else cur.push(it[0]);
+S[key] = items.map(function (x) { return x[0]; }).filter(function (v) { return cur.indexOf(v) >= 0; });
+syncPicks(); redraw();
+};
+seg.append(b);
+});
+box.append(seg);
+if (allLabel) {
+var all = el('button', 'cp-btn', allLabel); all.type = 'button';
+all.onclick = function () { S[key] = items.map(function (x) { return x[0]; }); syncPicks(); redraw(); };
+box.append(all);
+}
+}
+function syncPicks() {
+var list = document.querySelectorAll('button[data-pick]');
+for (var i = 0; i < list.length; i++) list[i].setAttribute('aria-pressed', String(S[list[i].dataset.pick].indexOf(list[i]._v) >= 0));
+}
 draw('fresh', function (node, M) {
 var items = [['DATA', 'posisi'], ['COC', 'coc'], ['KPI', 'kpi']].map(function (x) {
 var m = M.months(x[1]);
@@ -518,6 +566,7 @@ each('.cp button[data-tab]', function (b) { b.setAttribute('aria-selected', Stri
 each('.cp [data-panel]', function (p) { p.hidden = p.dataset.panel !== S.tab; });
 each('#f-prod', function (s) { s.value = S.prod; });
 each('#f-angke', function (s) { s.value = S.angke; });
+syncPicks();
 each('#rank-metric', function (s) { s.value = S.rank; });
 }
 each('.cp button[data-key]', function (b) {
@@ -563,4 +612,6 @@ sync();
 window.drawAll = redraw;
 var fromLink = String(location.hash || '').replace('#tab-', '');
 if (SECTIONS[fromLink]) S.tab = fromLink;
+pickGroup('mov-pick', MOVS, 'mov', 'Komponen untuk baris Gabungan:');
+pickGroup('lur-pick', BUCKETS.map(function (n, i) { return [i + 1, n]; }), 'lur', 'Bucket awal bulan untuk baris Gabungan:', 'Semua bucket');
 sync();

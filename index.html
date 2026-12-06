@@ -126,6 +126,7 @@
 </span>
 <button type="button" class="cp-btn" id="collapse-all">Tutup semua rincian</button>
 </div>
+<p class="cp-peaknote"><b>◆</b> Puncak: nilai tertinggi pada tiap baris dalam rentang bulan. Ini penanda netral, bukan tanda baik atau buruk.</p>
 <section id="tab-financial" data-panel="financial">
 <h2 class="cp-h2">Financial</h2>
 <p class="cp-note">COC/NCL, CKPN, Proff Coll, LOR, dan KDK dalam persen terhadap Asset AWO. Asset AWO dan BWO adalah nilai dasar.</p>
@@ -144,17 +145,19 @@
 </section>
 <section id="tab-movement" data-panel="movement" hidden>
 <h2 class="cp-h2">Bucket movement (OD movement)</h2>
-<p class="cp-note">Pergerakan selama bulan berjalan dari posisi bucket awal bulan, dibagi saldo awal bucket tersebut. Success = BTC + Lurik. Flow termasuk WO In.</p>
+<p class="cp-note">Pergerakan selama bulan berjalan dari posisi bucket awal bulan, dibagi saldo awal bucket tersebut. Baris Gabungan menjumlahkan komponen yang Anda pilih di bawah (awalnya BTC + Lurik = Success). Flow termasuk WO In.</p>
+<div class="cp-pick" id="mov-pick"></div>
 <div class="cp-wrap dash-skeleton" data-draw="t-movement" data-source="mutasi"></div>
 </section>
 <section id="tab-lurik" data-panel="lurik" hidden>
 <h2 class="cp-h2">Lurik (lunas dan tarik)</h2>
 <p class="cp-note">Internal = collector type mengandung “Coll”; Eksternal = mengandung “Prof”.
 <span class="cp-seg" role="group" aria-label="Basis persentase lurik">
-<button type="button" data-key="baseLurik" data-val="one" aria-pressed="true">% dari total tarikan (ONESHEET)</button>
-<button type="button" data-key="baseLurik" data-val="br" aria-pressed="false">% kontribusi unit (BREAKDOWN)</button>
+<button type="button" data-key="baseLurik" data-val="one" aria-pressed="true">% dari total tarikan</button>
+<button type="button" data-key="baseLurik" data-val="br" aria-pressed="false">% kontribusi unit</button>
 </span>
-</p>
+Kelompok paling bawah menjumlahkan bucket awal bulan yang Anda pilih.</p>
+<div class="cp-pick" id="lur-pick"></div>
 <div class="cp-wrap dash-skeleton" data-draw="t-lurik" data-source="mutasi"></div>
 </section>
 <section id="tab-regularity" data-panel="regularity" hidden>
@@ -166,8 +169,8 @@
 <h2 class="cp-h2">Mesin penyelesaian (Delq AF)</h2>
 <p class="cp-note">Penyelesaian = Saldo Awal AF dikurangi Delinquency BWO. Growth dibanding bulan sebelumnya. Pembagi % penyelesaian 30+, 60+, 90+:
 <span class="cp-seg" role="group" aria-label="Basis persentase penyelesaian">
-<button type="button" data-key="baseRes" data-val="one" aria-pressed="true">Saldo awal bucket (ONESHEET)</button>
-<button type="button" data-key="baseRes" data-val="br" aria-pressed="false">Saldo awal AF (BREAKDOWN)</button>
+<button type="button" data-key="baseRes" data-val="one" aria-pressed="true">Saldo awal bucket</button>
+<button type="button" data-key="baseRes" data-val="br" aria-pressed="false">Saldo awal AF</button>
 </span>
 </p>
 <div class="cp-wrap dash-skeleton" data-draw="t-penyelesaian" data-source="posisi penyelesaian mutasi"></div>
@@ -176,8 +179,8 @@
 <h2 class="cp-h2">KPI (jumlah PIC)</h2>
 <p class="cp-note">Angka berupa jumlah orang; tidak ada nama atau NIK. Pembagi % kategori per jabatan:
 <span class="cp-seg" role="group" aria-label="Basis persentase KPI">
-<button type="button" data-key="baseKpi" data-val="one" aria-pressed="true">Seluruh MPE (ONESHEET)</button>
-<button type="button" data-key="baseKpi" data-val="br" aria-pressed="false">MPE jabatan itu (BREAKDOWN)</button>
+<button type="button" data-key="baseKpi" data-val="one" aria-pressed="true">Seluruh MPE</button>
+<button type="button" data-key="baseKpi" data-val="br" aria-pressed="false">MPE jabatan itu</button>
 </span>
 </p>
 <p class="cp-note" data-draw="miss-kpi" data-source="kpi">—</p>
